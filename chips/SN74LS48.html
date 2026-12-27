@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SN74LS48N · BCD-七段译码驱动器 — SEU 数电图鉴</title>
+  <script>
+    try {
+      if (localStorage.getItem('seu-atlas-theme') === 'dark') {
+        document.documentElement.setAttribute('data-theme', 'dark');
+      }
+    } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="../css/style.css" />
+</head>
+<body data-page="detail" data-chip="SN74LS48" data-root="..">
+  <!-- 顶部固定瑞士国际主义导航栏 -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-group">
+        <a id="brand-home" class="brand" href="../index.html" title="返回导览大厅">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <span class="brand-text">SEU · 数电图鉴</span>
+          <span class="brand-ver">OFFLINE</span>
+        </a>
+
+        <nav class="main-nav" aria-label="主导航">
+          <a class="nav-btn active" data-tab="hall" href="../index.html">导览大厅</a>
+          <a class="nav-btn" data-tab="tools" href="../tools.html">搭电路工具</a>
+          <a class="nav-btn" data-tab="parts" href="../parts.html">基础元件</a>
+        </nav>
+      </div>
+
+      <div class="topbar-actions">
+        <label class="search-box" title="按 / 键聚焦搜索，回车直达大厅筛选">
+          <span class="search-icon" aria-hidden="true">⌕</span>
+          <input id="global-search" type="text" placeholder="搜 161 / 译码 / CLR..." autocomplete="off" />
+          <kbd class="search-kbd">/</kbd>
+        </label>
+        <button id="theme-toggle" class="icon-btn" type="button" title="切换瑞士浅色 / 暗黑主题" aria-label="切换主题">
+          <span id="theme-icon">◐</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主视口容器（按当前页面动态渲染） -->
+  <main id="app-root" class="app-main"></main>
+
+  <!-- 瑞士网格页脚版权信息 -->
+  <footer class="swiss-footer">
+    <div class="swiss-footer-inner">
+      <span class="mono">SEU DIGITAL LOGIC LAB · INDEX 01—13</span>
+      <span class="mono swiss-footer-motto">CLARITY IS A SYSTEM. STRUCTURE CREATES FREEDOM.</span>
+    </div>
+  </footer>
+
+  <!-- 兄弟芯片快速对比弹窗 -->
+  <div id="compare-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <div class="modal-eyebrow">QUICK COMPARE · 易混对比</div>
+          <h3 id="modal-title" class="modal-title">芯片快速对比</h3>
+        </div>
+        <button id="modal-close" class="icon-btn" type="button" aria-label="关闭弹窗">✕</button>
+      </div>
+      <div id="modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- 经典脚本按依赖顺序加载：100% 兼容 file:// 离线双击，无 CORS 问题 -->
+  <script src="../js/chips-data.js"></script>
+  <script src="../js/svg-ic.js"></script>
+  <script src="../js/simulators.js"></script>
+  <script src="../js/tools.js"></script>
+  <script src="../js/app.js"></script>
+</body>
+</html>
