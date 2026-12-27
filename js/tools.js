@@ -46,7 +46,7 @@ window.SEU_TOOLS = (function () {
       .st-alert {
         margin-top: 12px;
         padding: 9px 12px;
-        border-radius: 7px;
+        border-radius: 0px;
         font-size: 12.5px;
         line-height: 1.55;
         border-left: 3px solid var(--warn);
@@ -73,7 +73,7 @@ window.SEU_TOOLS = (function () {
         font-size: 12px;
         font-weight: 700;
         padding: 3px 8px;
-        border-radius: 5px;
+        border-radius: 0px;
         background: var(--bg-surface);
         border: 1px solid var(--border-main);
         color: var(--text-main);
@@ -110,7 +110,7 @@ window.SEU_TOOLS = (function () {
       .st-subbox {
         background: var(--bg-surface);
         border: 1px solid var(--border-main);
-        border-radius: 8px;
+        border-radius: 0px;
         padding: 12px 14px;
       }
       .st-subbox-title {
@@ -130,7 +130,7 @@ window.SEU_TOOLS = (function () {
       .st-bit-cell {
         text-align: center;
         padding: 7px 6px;
-        border-radius: 6px;
+        border-radius: 0px;
         border: 1px solid var(--border-main);
         background: var(--bg-subtle);
         font-family: var(--font-mono);
@@ -168,7 +168,7 @@ window.SEU_TOOLS = (function () {
         align-items: center;
         gap: 4px;
         padding: 2px 8px;
-        border-radius: 5px;
+        border-radius: 0px;
         font-family: var(--font-mono);
         font-size: 12px;
         font-weight: 700;
@@ -193,14 +193,14 @@ window.SEU_TOOLS = (function () {
         grid-template-columns: 28px minmax(0, 1fr);
         gap: 10px;
         padding: 11px 13px;
-        border-radius: 8px;
+        border-radius: 0px;
         background: var(--bg-surface);
         border: 1px solid var(--border-main);
       }
       .st-step-num {
         width: 26px;
         height: 26px;
-        border-radius: 6px;
+        border-radius: 0px;
         background: var(--text-main);
         color: var(--bg-surface);
         font-family: var(--font-mono);
@@ -251,7 +251,7 @@ window.SEU_TOOLS = (function () {
         gap: 14px;
         flex-wrap: wrap;
         padding: 12px 14px;
-        border-radius: 8px;
+        border-radius: 0px;
         background: var(--bg-panel);
         color: #f1f5f9;
         border: 1px solid #2b3343;
@@ -276,7 +276,7 @@ window.SEU_TOOLS = (function () {
       .st-band-col {
         background: var(--bg-subtle);
         border: 1px solid var(--border-main);
-        border-radius: 8px;
+        border-radius: 0px;
         padding: 10px;
       }
       .st-band-col-head {
@@ -300,7 +300,7 @@ window.SEU_TOOLS = (function () {
         gap: 6px;
         width: 100%;
         padding: 5px 8px;
-        border-radius: 5px;
+        border-radius: 0px;
         border: 1px solid var(--border-main);
         background: var(--bg-surface);
         color: var(--text-main);
@@ -321,7 +321,7 @@ window.SEU_TOOLS = (function () {
       .st-swatch-dot {
         width: 14px;
         height: 14px;
-        border-radius: 3px;
+        border-radius: 0px;
         border: 1px solid rgba(15, 23, 42, 0.25);
         flex-shrink: 0;
       }
@@ -336,7 +336,7 @@ window.SEU_TOOLS = (function () {
         font-size: 12px;
         font-weight: 700;
         padding: 5px 10px;
-        border-radius: 6px;
+        border-radius: 0px;
         border: 1px solid var(--border-main);
         background: var(--bg-surface);
         color: var(--text-main);
@@ -362,7 +362,7 @@ window.SEU_TOOLS = (function () {
         font-size: 12px;
         font-weight: 700;
         padding: 5px 10px;
-        border-radius: 6px;
+        border-radius: 0px;
         border: 1px solid var(--border-main);
         background: var(--bg-subtle);
         color: var(--text-main);

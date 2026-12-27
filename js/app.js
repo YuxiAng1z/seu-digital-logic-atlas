@@ -91,8 +91,9 @@
   // 当前详情页模拟器最新输出状态（切换外壳模式时保留实时电平）
   var currentSimPayload = { levels: {}, comGrounded: true };
 
-  // 当前详情页模拟器交互句柄与工作台闪烁计时器
+  // 当前详情页模拟器交互句柄、事件上下文与工作台闪烁计时器
   var currentSimHandle = null;
+  var pendingSimEvent = null;
   var workbenchFlashTimer = null;
 
   // ---------- 相对路径构造 ----------
@@ -253,9 +254,13 @@
     return '';
   }
 
+  function stripTags(str) {
+    return String(str == null ? '' : str).replace(/<[^>]+>/g, '');
+  }
+
   function matchesSearch(chip, query) {
-    if (!query) return true;
-    var q = query.toLowerCase();
+    var trimmed = String(query == null ? '' : query).trim();
+    if (!trimmed) return true;
     var parts = [
       chip.model,
       chip.id,
@@ -263,20 +268,45 @@
       chip.cnName,
       chip.scene,
       chip.tech,
-      chip.pkg
+      chip.pkg,
+      chip.mnemonic
     ];
-    if (chip.topPins) {
+    if (Array.isArray(chip.pinGroups)) {
+      for (var g = 0; g < chip.pinGroups.length; g++) {
+        var grp = chip.pinGroups[g];
+        if (grp) {
+          parts.push(grp.group, grp.pins, grp.note);
+        }
+      }
+    }
+    if (Array.isArray(chip.tricks)) {
+      for (var t = 0; t < chip.tricks.length; t++) {
+        parts.push(chip.tricks[t]);
+      }
+    }
+    if (Array.isArray(chip.pitfalls)) {
+      for (var p = 0; p < chip.pitfalls.length; p++) {
+        parts.push(chip.pitfalls[p]);
+      }
+    }
+    if (Array.isArray(chip.topPins)) {
       for (var i = 0; i < chip.topPins.length; i++) {
         parts.push(chip.topPins[i].name);
       }
     }
-    if (chip.botPins) {
+    if (Array.isArray(chip.botPins)) {
       for (var j = 0; j < chip.botPins.length; j++) {
         parts.push(chip.botPins[j].name);
       }
     }
-    var haystack = parts.join(' ').toLowerCase();
-    return haystack.indexOf(q) !== -1;
+    var haystack = stripTags(parts.join(' ')).toLowerCase();
+    var tokens = trimmed.toLowerCase().split(/\s+/);
+    for (var k = 0; k < tokens.length; k++) {
+      if (tokens[k] && haystack.indexOf(tokens[k]) === -1) {
+        return false;
+      }
+    }
+    return true;
   }
 
   // ---------- 主题切换与跨页安全持久化 ----------
@@ -506,6 +536,149 @@
     }
   }
 
+  // ---------- 双向真值表实时联动匹配（全 13 颗芯片精确引脚映射） ----------
+  function getMatchedTruthRows(chip, payload, lastEvent) {
+    if (!chip || !payload) return [];
+    var id = chip.id;
+    var lv = (payload.levels && typeof payload.levels === 'object') ? payload.levels : {};
+    var hasLevels = Object.keys(lv).length > 0;
+    if (!hasLevels && id !== 'SM4205') return [];
+
+    function bit(pin) {
+      return lv[pin] ? 1 : 0;
+    }
+
+    if (id === '74HC00') {
+      // 门 1 引脚：1=1A, 2=1B -> 00:0, 01:1, 10:2, 11:3
+      return [(bit(1) << 1) | bit(2)];
+    }
+
+    if (id === '74HC04' || id === '74LS04') {
+      // 门 1 引脚：1=1A -> 0:0, 1:1
+      return [bit(1)];
+    }
+
+    if (id === '74HC20') {
+      // 门 1 引脚：1=1A, 2=1B, 4=1C, 5=1D（3=NC）；全 1 -> 行 4，否则标出全部为 0 的逻辑匹配行
+      var zeroRows = [];
+      if (bit(1) === 0) zeroRows.push(0);
+      if (bit(2) === 0) zeroRows.push(1);
+      if (bit(4) === 0) zeroRows.push(2);
+      if (bit(5) === 0) zeroRows.push(3);
+      return zeroRows.length > 0 ? zeroRows : [4];
+    }
+
+    if (id === '74HC86') {
+      // 门 1 引脚：1=1A, 2=1B；表行序按 nB 分组：00->0, 10->1, 01->2, 11->3
+      return [(bit(2) << 1) | bit(1)];
+    }
+
+    if (id === '74HC138') {
+      // 6=G1, 4=G2A, 5=G2B, 3=A2, 2=A1, 1=A0
+      if (bit(6) === 0) return [0];
+      if (bit(4) === 1) return [1];
+      if (bit(5) === 1) return [2];
+      return [3 + ((bit(3) << 2) | (bit(2) << 1) | bit(1))];
+    }
+
+    if (id === '74HC153') {
+      // MUX1 引脚：1=1G, 2=S1, 14=S0
+      if (bit(1) === 1) return [0];
+      return [1 + ((bit(2) << 1) | bit(14))];
+    }
+
+    if (id === 'SN74LS48') {
+      // 4=BI(最高优), 3=LT, 5=RBI, 6=D, 2=C, 1=B, 7=A；行 0..15=BCD, 16=灭零, 17=试灯, 18=灭灯
+      var bcd = (bit(6) << 3) | (bit(2) << 2) | (bit(1) << 1) | bit(7);
+      if (bit(4) === 0) return [18];
+      if (bit(3) === 0) return [17];
+      if (bit(5) === 0 && bcd === 0) return [16];
+      return [bcd];
+    }
+
+    if (id === 'SM4205') {
+      // comGrounded + 段脚 7(a),6(b),4(c),2(d),1(e),9(f),10(g),5(dp)
+      if (payload.comGrounded === false) return [2];
+      var segPins = [7, 6, 4, 2, 1, 9, 10, 5];
+      for (var s = 0; s < segPins.length; s++) {
+        if (bit(segPins[s]) === 1) return [0];
+      }
+      return [1];
+    }
+
+    if (id === '74HC74') {
+      // FF1 引脚：4=1PRE, 1=1CLR, 2=1D, 5=1Q
+      var pre = bit(4);
+      var clr = bit(1);
+      if (pre === 0 && clr === 1) return [0];
+      if (pre === 1 && clr === 0) return [1];
+      if (pre === 0 && clr === 0) return [2];
+      if (lastEvent && lastEvent.type === 'preset' && lastEvent.preset && lastEvent.preset.pulseClk1 === false) {
+        return [5];
+      }
+      var d1 = bit(2);
+      var q1 = bit(5);
+      if (d1 === 0 && q1 === 0) return [3];
+      if (d1 === 1 && q1 === 1) return [4];
+      return [5];
+    }
+
+    if (id === '74HC161') {
+      // 1=CLR, 9=LOAD, 7=ENP, 10=ENT
+      if (bit(1) === 0) return [0];
+      if (bit(9) === 0) return [1];
+      if (bit(7) === 1 && bit(10) === 1) return [2];
+      if (bit(10) === 0) return [4];
+      return [3];
+    }
+
+    if (id === '74HC191') {
+      // 11=LOAD, 4=CTEN, 5=D/U
+      if (bit(11) === 0) return [0];
+      if (bit(4) === 1) return [1];
+      return bit(5) === 0 ? [2] : [3];
+    }
+
+    if (id === '74HC194') {
+      // 1=CLR, 10=S1, 9=S0
+      if (bit(1) === 0) return [0];
+      return [1 + ((bit(10) << 1) | bit(9))];
+    }
+
+    return [];
+  }
+
+  function syncTruthTableHighlight(chip, payload, lastEvent) {
+    if (!chip) return;
+    var scope = (appRoot && typeof appRoot.querySelectorAll === 'function')
+      ? appRoot
+      : (typeof document !== 'undefined' && typeof document.querySelectorAll === 'function' ? document : null);
+    if (!scope) return;
+
+    var rows = scope.querySelectorAll('.truth-table tbody tr');
+    if (!rows || !rows.length) return;
+
+    var matched = getMatchedTruthRows(chip, payload, lastEvent);
+    var matchedSet = {};
+    for (var i = 0; i < matched.length; i++) {
+      matchedSet[matched[i]] = true;
+    }
+
+    var clearStaleApplied = !(lastEvent && lastEvent.type === 'preset');
+    for (var r = 0; r < rows.length; r++) {
+      var tr = rows[r];
+      if (!tr || !tr.classList) continue;
+      if (matchedSet[r]) {
+        tr.classList.add('is-live-match');
+      } else {
+        tr.classList.remove('is-live-match');
+      }
+      if (clearStaleApplied) {
+        tr.classList.remove('is-applied');
+      }
+    }
+  }
+
   // ---------- 芯片详情页 Section 2 & 3（全量渲染） ----------
   function renderInfoGrid(chip) {
     var pinGroupRows = (chip.pinGroups || []).map(function (g) {
@@ -623,6 +796,7 @@
     currentChipId = chip.id;
     currentSimPayload = { levels: {}, comGrounded: true };
     currentSimHandle = null;
+    pendingSimEvent = null;
     if (workbenchFlashTimer) {
       clearTimeout(workbenchFlashTimer);
       workbenchFlashTimer = null;
@@ -707,11 +881,15 @@
             ? payload.comGrounded
             : true
         };
+        var ev = pendingSimEvent;
+        pendingSimEvent = null;
         refreshChipSvg(chip);
+        syncTruthTableHighlight(chip, currentSimPayload, ev);
       }) || null;
 
       if (!didInitialUpdate) {
         refreshChipSvg(chip);
+        syncTruthTableHighlight(chip, currentSimPayload, null);
       }
     } else {
       refreshChipSvg(chip);
@@ -778,7 +956,16 @@
       }
 
       if (currentSimHandle && typeof currentSimHandle.applyPreset === 'function') {
-        currentSimHandle.applyPreset(activeChip.truthPresets[presetIdx]);
+        pendingSimEvent = {
+          type: 'preset',
+          presetIdx: presetIdx,
+          preset: activeChip.truthPresets[presetIdx]
+        };
+        try {
+          currentSimHandle.applyPreset(activeChip.truthPresets[presetIdx]);
+        } finally {
+          pendingSimEvent = null;
+        }
       }
 
       var tableEl = typeof target.closest === 'function' ? target.closest('table') : null;
@@ -927,8 +1114,36 @@
     });
   }
 
+  // ---------- PWA Service Worker 安全注册（仅 HTTPS / localhost，file:// 下零调用零报错） ----------
+  function registerServiceWorker() {
+    var loc = window.location;
+    if (
+      !loc ||
+      loc.protocol === 'file:' ||
+      !(loc.protocol === 'https:' || loc.hostname === 'localhost' || loc.hostname === '127.0.0.1')
+    ) {
+      return;
+    }
+    if (
+      typeof navigator !== 'undefined' &&
+      'serviceWorker' in navigator &&
+      navigator.serviceWorker &&
+      typeof navigator.serviceWorker.register === 'function'
+    ) {
+      try {
+        var reg = navigator.serviceWorker.register(pageRoot + '/sw.js', { scope: pageRoot + '/' });
+        if (reg && typeof reg.catch === 'function') {
+          reg.catch(function () {});
+        }
+      } catch (e) {
+        // 忽略受限环境下的 Service Worker 注册异常
+      }
+    }
+  }
+
   // ---------- 启动初始化 ----------
   applyTheme(loadSavedTheme());
   bindGlobalEvents();
   renderInitialPage();
+  registerServiceWorker();
 })();
