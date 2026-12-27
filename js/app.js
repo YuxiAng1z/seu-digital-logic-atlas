@@ -679,8 +679,8 @@
     }
   }
 
-  // ---------- 芯片详情页 Section 2 & 3（全量渲染） ----------
-  function renderInfoGrid(chip) {
+  // ---------- 芯片详情页 Section 1：引脚速记口诀与分组速查表 ----------
+  function renderPinoutSection(chip) {
     var pinGroupRows = (chip.pinGroups || []).map(function (g) {
       return (
         '<tr>' +
@@ -691,6 +691,21 @@
       );
     }).join('');
 
+    return (
+      '<section class="panel-card full" style="margin-bottom:18px;">' +
+        '<div class="sec-kicker">SECTION 01 · PINOUT CHEATSHEET</div>' +
+        '<h2 class="sec-title">引脚速记口诀与分组速查表</h2>' +
+        (chip.mnemonic ? '<div class="mnemonic-bar">💡 ' + formatPinText(chip.mnemonic) + '</div>' : '') +
+        '<table class="spec-table">' +
+          '<thead><tr><th>功能分组</th><th>引脚定义</th><th>备注 / 手册对照</th></tr></thead>' +
+          '<tbody>' + pinGroupRows + '</tbody>' +
+        '</table>' +
+      '</section>'
+    );
+  }
+
+  // ---------- 芯片详情页 Section 3 & 4：逻辑功能真值表 + 实战与避坑 ----------
+  function renderInfoGrid(chip) {
     var headers = chip.truthHeaders || [];
     var rows = chip.truthRows || [];
     var hasPresets = Array.isArray(chip.truthPresets) && chip.truthPresets.length === rows.length && rows.length > 0;
@@ -745,17 +760,7 @@
     return (
       '<section class="info-grid">' +
         '<article class="panel-card full">' +
-          '<div class="sec-kicker">SECTION 02 · PINOUT CHEATSHEET</div>' +
-          '<h2 class="sec-title">引脚速记口诀与分组速查表</h2>' +
-          (chip.mnemonic ? '<div class="mnemonic-bar">💡 ' + formatPinText(chip.mnemonic) + '</div>' : '') +
-          '<table class="spec-table">' +
-            '<thead><tr><th>功能分组</th><th>引脚定义</th><th>备注 / 手册对照</th></tr></thead>' +
-            '<tbody>' + pinGroupRows + '</tbody>' +
-          '</table>' +
-        '</article>' +
-
-        '<article class="panel-card full">' +
-          '<div class="sec-kicker">SECTION 02 · FUNCTION TABLE</div>' +
+          '<div class="sec-kicker">SECTION 03 · FUNCTION TABLE</div>' +
           '<h2 class="sec-title">逻辑功能真值表</h2>' +
           '<table class="spec-table truth-table">' +
             '<thead>' + truthGroupRow + '<tr>' + truthHeads + '</tr></thead>' +
@@ -764,13 +769,13 @@
         '</article>' +
 
         '<article class="panel-card">' +
-          '<div class="sec-kicker">SECTION 03 · EXAM TRICKS</div>' +
+          '<div class="sec-kicker">SECTION 04 · EXAM TRICKS</div>' +
           '<h2 class="sec-title">高频实验用法与实战技巧</h2>' +
           '<ul class="bullet-list">' + tricksHtml + '</ul>' +
         '</article>' +
 
         '<article class="panel-card">' +
-          '<div class="sec-kicker">SECTION 03 · BREADBOARD PITFALLS</div>' +
+          '<div class="sec-kicker">SECTION 04 · BREADBOARD PITFALLS</div>' +
           '<h2 class="sec-title">面包板接线避坑指南</h2>' +
           '<ul class="bullet-list">' + pitfallsHtml + '</ul>' +
         '</article>' +
@@ -852,7 +857,7 @@
       '<section class="workbench-card">' +
         '<div class="workbench-head">' +
           '<div>' +
-            '<div class="sec-kicker">SECTION 01 · PACKAGE &amp; LIVE CONSOLE</div>' +
+            '<div class="sec-kicker">SECTION 02 · PACKAGE &amp; LIVE CONSOLE</div>' +
             '<h2 class="sec-title">拟物芯片引脚与右侧硬件按钮工作台</h2>' +
           '</div>' +
           ghostToggleHtml +
@@ -863,7 +868,7 @@
         '</div>' +
       '</section>';
 
-    appRoot.innerHTML = topbarHtml + headerHtml + workbenchHtml + renderInfoGrid(chip);
+    appRoot.innerHTML = topbarHtml + headerHtml + renderPinoutSection(chip) + workbenchHtml + renderInfoGrid(chip);
 
     var consoleEl = document.getElementById('console-box');
     var sims = getSIMS();

@@ -5,7 +5,7 @@
 
 'use strict';
 
-var CACHE_NAME = 'seu-logic-atlas-v1';
+var CACHE_NAME = 'seu-logic-atlas-v2';
 
 var PRECACHE_ASSETS = [
   './',
